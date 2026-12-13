@@ -156,10 +156,14 @@ pub fn wants_url_icon(entry: &Entry) -> bool {
 /// reads nothing (cloud placeholders and network files included). Where no program is
 /// registered, Arke's own picture shows, with the extension on it.
 pub fn wants_type_icon(entry: &Entry) -> bool {
-    is_other_type(entry) && Look::of_extension(entry.extension()).is_none_or(|l| l.system_first)
+    entry.kind == EntryKind::File
+        && !entry.extension().is_empty()
+        && !wants_system_icon(entry)
+        && !wants_url_icon(entry)
 }
 
 /// A file of a type in none of the known kinds.
+#[allow(dead_code)]
 fn is_other_type(entry: &Entry) -> bool {
     entry.kind == EntryKind::File
         && !entry.extension().is_empty()
