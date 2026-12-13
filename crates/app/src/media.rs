@@ -419,51 +419,53 @@ impl MediaKey {
                 px,
             });
         }
-        if wants_type_icon(entry)
-            && !entry.is_cloud_placeholder()
-            && icon_is_per_file(entry.extension())
-        {
-            // The registered icon is the file's own (`%1`): ask for this file, like `.ico`. Not
-            // for an online-only cloud file: reading it would download it.
-            return Some(Self {
-                path,
-                modified: entry.modified,
-                size: entry.size,
-                kind: MediaKind::SystemIcon,
-                px: 0,
-            });
-        }
-        if let Some(key) = Self::type_icon(entry) {
-            return Some(key);
-        }
         // An Internet shortcut may name an icon of its own (#1286): read from the file by the
         // icon loader, which leaves the type's icon when it names none.
         // An icon file shows the picture in it where thumbnails are (#1377), else its icon.
         let icon_file_thumbnail = thumbnail_px.is_some() && entry.extension() == "ico";
+        let type_fallback = || {
+            if wants_type_icon(entry)
+                && !entry.is_cloud_placeholder()
+                && icon_is_per_file(entry.extension())
+            {
+                return Some(Self {
+                    path: path.clone(),
+                    modified: entry.modified,
+                    size: entry.size,
+                    kind: MediaKind::SystemIcon,
+                    px: 0,
+                });
+            }
+            Self::type_icon(entry)
+        };
         let (kind, px) = if (wants_system_icon(entry) && !icon_file_thumbnail)
             || wants_url_icon(entry)
         {
             (MediaKind::SystemIcon, 0)
-        } else if can_video_thumbnail(entry)
-            || can_audio_thumbnail(entry)
-            || maybe_transport_stream(entry)
-            || can_office_thumbnail(entry)
-            || can_oversized_thumbnail(entry)
-            || can_shell_image_thumbnail(entry)
-            || ((can_thumbnail(entry) || can_pdf_thumbnail(entry)) && asks_windows(&path, entry))
+        } else if let Some(tpx) = thumbnail_px
+            && !has_no_preview(&path, entry)
+            && (can_video_thumbnail(entry)
+                || can_audio_thumbnail(entry)
+                || maybe_transport_stream(entry)
+                || can_office_thumbnail(entry)
+                || can_oversized_thumbnail(entry)
+                || can_shell_image_thumbnail(entry)
+                || ((can_thumbnail(entry) || can_pdf_thumbnail(entry))
+                    && asks_windows(&path, entry)))
         {
-            // Made by Windows in the thumbnail host. A `.ts` file is a video only if its first
-            // bytes say so, which the loader reads (D703): TypeScript keeps its icon. An Office
-            // document without a thumbnail from Windows keeps its icon too, and so does a HEIC
-            // picture when no provider for it is installed (#1392).
-            (MediaKind::Video, thumbnail_px?)
-        } else if can_pdf_thumbnail(entry) {
-            (MediaKind::Pdf, thumbnail_px?)
+            (MediaKind::Video, tpx)
+        } else if let Some(tpx) = thumbnail_px
+            && !has_no_preview(&path, entry)
+            && can_pdf_thumbnail(entry)
+        {
+            (MediaKind::Pdf, tpx)
+        } else if let Some(tpx) = thumbnail_px
+            && !has_no_preview(&path, entry)
+            && can_thumbnail(entry)
+        {
+            (MediaKind::Thumbnail, tpx)
         } else {
-            (
-                MediaKind::Thumbnail,
-                thumbnail_px.filter(|_| can_thumbnail(entry))?,
-            )
+            return type_fallback();
         };
         Some(Self {
             path,
