@@ -661,7 +661,13 @@ impl HomePage {
             reveal: Rc::new(Cell::new(false)),
             search,
             _search: searched,
-            _redraw: crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx),
+            _redraw: {
+                let mut redraw = crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx);
+                if let Some(media) = crate::media::MediaStore::existing(cx) {
+                    redraw.push(cx.observe(&media, |_, _, cx| cx.notify()));
+                }
+                redraw
+            },
             drop_tab: None,
             cards_origin: None,
             said: None,
@@ -900,7 +906,7 @@ impl HomePage {
         clippy::too_many_lines,
         reason = "Row layout kept together for easy comparison"
     )]
-    fn render_recent(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_recent(&self, scale: f32, cx: &mut Context<Self>) -> AnyElement {
         let note = |text: String| {
             div()
                 .px(theme::s_4())
@@ -915,6 +921,30 @@ impl HomePage {
         if recent.is_empty() {
             return note(t!("home.no_recent").into_owned());
         }
+        let icon_size = theme::icon();
+        let icon_px = crate::media::icon_source_px(f32::from(icon_size), scale);
+        let images: Vec<Option<Arc<gpui::RenderImage>>> =
+            if let Some(media) = crate::media::MediaStore::existing(cx) {
+                let keys: Vec<Option<crate::media::MediaKey>> = media.update(cx, |m, _| {
+                    recent
+                        .iter()
+                        .map(|file| {
+                            let local = m.media_allowed(&file.path);
+                            crate::media::MediaKey::for_file_path(&file.path, local)
+                                .map(|k| k.with_icon_px(icon_px))
+                        })
+                        .collect()
+                });
+                let wanted: Vec<crate::media::MediaKey> = keys.iter().flatten().cloned().collect();
+                let view = cx.entity_id();
+                media.update(cx, |m, cx| m.want(view, wanted, cx));
+                let store = media.read(cx);
+                keys.iter()
+                    .map(|k| k.as_ref().and_then(|k| store.get_or_nearby(k)))
+                    .collect()
+            } else {
+                vec![None; recent.len()]
+            };
         let rows = recent.iter().enumerate().map(|(ix, file)| {
             let name = file
                 .path
@@ -946,7 +976,15 @@ impl HomePage {
                     d.bg(theme::selection())
                 })
                 .hover(|s| s.bg(theme::wash()))
-                .child(path_icon(&file.path, theme::icon()))
+                .child(match images.get(ix).and_then(Option::as_ref) {
+                    Some(image) => gpui::img(Arc::clone(image))
+                        .size(icon_size)
+                        .flex_none()
+                        .rounded(theme::r_4())
+                        .object_fit(gpui::ObjectFit::Contain)
+                        .into_any_element(),
+                    None => path_icon(&file.path, icon_size),
+                })
                 .child(
                     div()
                         .flex_1()
@@ -1974,7 +2012,7 @@ impl Render for HomePage {
                             })
                             .when(show_recent, |d| {
                                 d.child(Self::section(t!("home.recent")))
-                                    .child(self.render_recent(cx))
+                                    .child(self.render_recent(window.scale_factor(), cx))
                             }),
                     ),
             );
