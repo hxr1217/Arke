@@ -1,3 +1,14 @@
+> [!IMPORTANT]
+> **个人自用 Fork —— 由 AI 助手 Antigravity 修改制作**
+>
+> 本仓库 Fork 自原开源项目 **[Koimsurai/Arke](https://github.com/Koimsurai/Arke)**（原作者为 Koimsurai，遵循 AGPL-3.0 协议），仅用于个人云端编译自用版本。
+>
+> **本 Fork 中的全部定制修改均由 AI 助手 Antigravity 协助排查源码并编写完成：**
+> - 将文件夹列表、主页「最近使用的文件」及搜索结果中的文件图标改为优先调用 Windows 原生关联程序图标（修改文件：`crates/core/src/filetype.rs`、`crates/app/src/media.rs`、`crates/app/src/home.rs`、`crates/app/src/explorer/view/list.rs`）。
+> - 新增 `.github/workflows/build-custom.yml` 用于 GitHub Actions 云端编译 `arke.exe`。
+>
+> 官方原版项目与正式发行版请前往原仓库：**[Koimsurai/Arke](https://github.com/Koimsurai/Arke)**。
+
 <p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke 标志"></p>
 
 <h1 align="center">Arke</h1>
