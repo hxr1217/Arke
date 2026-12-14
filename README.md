@@ -1,3 +1,14 @@
+> [!IMPORTANT]
+> **Personal Fork — Modified by AI (Antigravity)**
+>
+> This repository is a personal fork of **[Koimsurai/Arke](https://github.com/Koimsurai/Arke)** (created by Koimsurai, licensed under AGPL-3.0) for personal Windows builds.
+>
+> **All custom modifications in this fork were analyzed, written, and configured by AI assistant Antigravity:**
+> - Switched file-type icon resolution to prefer native Windows associated-app icons across folder views (`filetype.rs`, `media.rs`), Home "Recent files" (`home.rs`), and Search results (`list.rs`).
+> - Added `.github/workflows/build-custom.yml` for cloud compilation of custom `arke.exe` builds.
+>
+> For the official original project and releases, please visit **[Koimsurai/Arke](https://github.com/Koimsurai/Arke)**.
+
 <p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Arke logo"></p>
 
 <h1 align="center">Arke</h1>
