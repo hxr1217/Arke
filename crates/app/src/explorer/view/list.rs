@@ -1444,8 +1444,34 @@ impl Explorer {
         // "Similar results" (#396) is a row between hits, not a hit.
         let similar = self.similar_row();
         let at = similar.map(|(at, _)| at);
+        let icon_px =
+            crate::media::icon_source_px(f32::from(theme::icon()), self.measured.ui_scale);
+        let keys: Vec<Option<MediaKey>> = range
+            .clone()
+            .map(|row| {
+                let ix = super::super::similar::hit_at_row(row, at)?;
+                let hit = results.hits.get(ix)?;
+                let path = results.root.join(&*hit.rel);
+                let local = self.media.update(cx, |m, _| m.media_allowed(&path));
+                let key = if local {
+                    MediaKey::at(path, &hit.entry, None)
+                } else {
+                    MediaKey::type_icon(&hit.entry)
+                };
+                key.map(|k| k.with_icon_px(icon_px))
+            })
+            .collect();
+        let wanted: Vec<MediaKey> = keys.iter().flatten().cloned().collect();
+        let view = cx.entity_id();
+        self.media.update(cx, |m, cx| m.want(view, wanted, cx));
+        let images: Vec<Option<Arc<RenderImage>>> = {
+            let media = self.media.read(cx);
+            keys.iter()
+                .map(|k| k.as_ref().and_then(|k| media.get_or_nearby(k)))
+                .collect()
+        };
         let mut rows = Vec::with_capacity(range.len());
-        for row in range {
+        for (row, image) in range.zip(images) {
             match super::super::similar::hit_at_row(row, at) {
                 None => {
                     if let Some((_, kind)) = similar {
@@ -1457,6 +1483,7 @@ impl Explorer {
                         rows.push(self.search_row(
                             ix,
                             hit,
+                            image,
                             cursor,
                             base.as_deref(),
                             &shell,
@@ -1475,6 +1502,7 @@ impl Explorer {
         &self,
         ix: usize,
         hit: &Arc<arke_core::SearchHit>,
+        image: Option<Arc<RenderImage>>,
         cursor: Option<usize>,
         base: Option<&Path>,
         shell: &Arc<dyn crate::shell::Shell>,
@@ -1508,7 +1536,7 @@ impl Explorer {
                 self.name_block()
                     .child(entry_visual(
                         entry,
-                        None,
+                        image,
                         theme::icon(),
                         theme::icon(),
                         self.measured.ui_scale,
