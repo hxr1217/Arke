@@ -563,6 +563,18 @@ impl MediaKey {
         .then(|| Self::of_type(entry.extension(), MediaKind::SystemIcon, 0))
     }
 
+    /// Key for a file known only by its path (e.g. Recent files on Home): Windows' registered
+    /// icon for its extension, or per-file icon when `local` is true for apps/shortcuts/`.url`.
+    pub(crate) fn for_file_path(path: &Path, local: bool) -> Option<Self> {
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        let entry = Entry::new(name, arke_core::EntryKind::File, 0, None, 0);
+        if local {
+            Self::at(path.to_path_buf(), &entry, None)
+        } else {
+            Self::type_icon(&entry)
+        }
+    }
+
     /// A key shared by every file with extension `ext` (no file is read for it).
     fn of_type(ext: &str, kind: MediaKind, px: u32) -> Self {
         Self {
@@ -2547,4 +2559,4 @@ mod shell_fallback_tests {
         // No lookup has answered yet in a test, so no provider is known.
         assert_eq!(route("comic.zip", 1000, 0, true), None);
     }
-}
+        }
